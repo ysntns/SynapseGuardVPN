@@ -34,16 +34,32 @@ export const useVpn = () => {
   useEffect(() => {
     if (vpnState.status !== 'connected') return;
 
-    const interval = setInterval(async () => {
+    let timeoutId: ReturnType<typeof setTimeout>;
+    let isMounted = true;
+
+    const poll = async () => {
       try {
         const newStats = await VpnService.getStats();
-        updateStats(newStats);
+        if (isMounted) {
+          updateStats(newStats);
+        }
       } catch (error) {
-        console.error('Failed to get VPN stats:', error);
+        if (isMounted) {
+          console.error('Failed to get VPN stats:', error);
+        }
+      } finally {
+        if (isMounted) {
+          timeoutId = setTimeout(poll, 1000);
+        }
       }
-    }, 1000);
+    };
 
-    return () => clearInterval(interval);
+    timeoutId = setTimeout(poll, 1000);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+    };
   }, [vpnState.status, updateStats]);
 
   const connect = useCallback(
