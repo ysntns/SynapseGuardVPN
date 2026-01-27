@@ -36,6 +36,41 @@ const getTabIcon = (routeName: string, focused: boolean) => {
   return iconName;
 };
 
+const styles = StyleSheet.create({
+  tabBar: {
+    backgroundColor: colors.backgroundSecondary,
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    height: 60,
+    paddingBottom: spacing.sm,
+    paddingTop: spacing.sm,
+  },
+  tabBarLabel: {
+    ...typography.labelSmall,
+    marginTop: spacing.xs,
+  },
+  activeIconContainer: {
+    backgroundColor: `${colors.primary}20`,
+    padding: spacing.xs,
+    borderRadius: 8,
+  },
+});
+
+interface TabBarIconProps {
+  focused: boolean;
+  color: string;
+  routeName: string;
+}
+
+const TabBarIcon: React.FC<TabBarIconProps> = ({focused, color, routeName}) => {
+  const iconName = getTabIcon(routeName, focused);
+  return (
+    <View style={focused ? styles.activeIconContainer : undefined}>
+      <Icon name={iconName} size={24} color={color} />
+    </View>
+  );
+};
+
 export const MainTabNavigator: React.FC = () => {
   return (
     <Tab.Navigator
@@ -45,14 +80,9 @@ export const MainTabNavigator: React.FC = () => {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarLabelStyle: styles.tabBarLabel,
-        tabBarIcon: ({focused, color, size}) => {
-          const iconName = getTabIcon(route.name, focused);
-          return (
-            <View style={focused ? styles.activeIconContainer : undefined}>
-              <Icon name={iconName} size={24} color={color} />
-            </View>
-          );
-        },
+        tabBarIcon: ({focused, color}) => (
+          <TabBarIcon focused={focused} color={color} routeName={route.name} />
+        ),
       })}>
       <Tab.Screen
         name="Home"
@@ -77,23 +107,3 @@ export const MainTabNavigator: React.FC = () => {
     </Tab.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: colors.backgroundSecondary,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    height: 60,
-    paddingBottom: spacing.sm,
-    paddingTop: spacing.sm,
-  },
-  tabBarLabel: {
-    ...typography.labelSmall,
-    marginTop: spacing.xs,
-  },
-  activeIconContainer: {
-    backgroundColor: `${colors.primary}20`,
-    padding: spacing.xs,
-    borderRadius: 8,
-  },
-});

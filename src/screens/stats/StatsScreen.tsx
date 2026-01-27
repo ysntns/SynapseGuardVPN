@@ -9,15 +9,15 @@ import type {MainTabScreenProps} from '../../types/navigation';
 type Props = MainTabScreenProps<'Stats'>;
 
 const formatBytes = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) {return `${bytes} B`;}
+  if (bytes < 1024 * 1024) {return `${(bytes / 1024).toFixed(1)} KB`;}
+  if (bytes < 1024 * 1024 * 1024) {return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;}
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
 const formatSpeed = (bps: number): string => {
-  if (bps < 1024) return `${bps} B/s`;
-  if (bps < 1024 * 1024) return `${(bps / 1024).toFixed(1)} KB/s`;
+  if (bps < 1024) {return `${bps} B/s`;}
+  if (bps < 1024 * 1024) {return `${(bps / 1024).toFixed(1)} KB/s`;}
   return `${(bps / (1024 * 1024)).toFixed(1)} MB/s`;
 };
 
@@ -27,9 +27,9 @@ const formatDuration = (ms: number): string => {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (days > 0) return `${days}d ${hours % 24}h`;
-  if (hours > 0) return `${hours}h ${minutes % 60}m`;
-  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+  if (days > 0) {return `${days}d ${hours % 24}h`;}
+  if (hours > 0) {return `${hours}h ${minutes % 60}m`;}
+  if (minutes > 0) {return `${minutes}m ${seconds % 60}s`;}
   return `${seconds}s`;
 };
 

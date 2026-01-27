@@ -15,7 +15,7 @@ import Animated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {colors, spacing} from '../theme';
+import {colors} from '../theme';
 import type {VpnStateType} from '../types/vpn';
 
 interface CircularConnectionButtonProps {
