@@ -35,7 +35,7 @@ const initialStats: ConnectionStats = {
   sessionStartTime: 0,
 };
 
-export const useVpnStore = create<VpnStore>((set, get) => ({
+export const useVpnStore = create<VpnStore>((set) => ({
   // Initial State
   vpnState: {status: 'idle'},
   stats: initialStats,

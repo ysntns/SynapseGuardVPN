@@ -45,7 +45,7 @@ export const MainTabNavigator: React.FC = () => {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarLabelStyle: styles.tabBarLabel,
-        tabBarIcon: ({focused, color, size}) => {
+        tabBarIcon: ({focused, color}) => {
           const iconName = getTabIcon(route.name, focused);
           return (
             <View style={focused ? styles.activeIconContainer : undefined}>
