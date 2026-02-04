@@ -30,21 +30,6 @@ export const useVpn = () => {
     return unsubscribe;
   }, [updateStats]);
 
-  // Poll stats when connected
-  useEffect(() => {
-    if (vpnState.status !== 'connected') return;
-
-    const interval = setInterval(async () => {
-      try {
-        const newStats = await VpnService.getStats();
-        updateStats(newStats);
-      } catch (error) {
-        console.error('Failed to get VPN stats:', error);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [vpnState.status, updateStats]);
 
   const connect = useCallback(
     async (server?: VpnServer) => {
