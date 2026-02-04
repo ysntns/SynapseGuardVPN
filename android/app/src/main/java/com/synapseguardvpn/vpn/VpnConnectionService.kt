@@ -11,10 +11,11 @@ import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.synapseguardvpn.MainActivity
 import com.synapseguardvpn.R
+import com.synapseguardvpn.vpn.protocol.OpenVPNHandler
+import com.synapseguardvpn.vpn.protocol.V2RayHandler
+import com.synapseguardvpn.vpn.protocol.VpnProtocolHandler
+import com.synapseguardvpn.vpn.protocol.WireGuardHandler
 import kotlinx.coroutines.*
-import java.net.DatagramChannel
-import java.net.InetSocketAddress
-import java.nio.ByteBuffer
 
 class VpnConnectionService : VpnService() {
 
@@ -43,12 +44,13 @@ class VpnConnectionService : VpnService() {
     }
 
     private var vpnInterface: ParcelFileDescriptor? = null
-    private var serverChannel: DatagramChannel? = null
+    private var protocolHandler: VpnProtocolHandler? = null
     private var connectionJob: Job? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private var serverAddress: String = ""
     private var serverPort: Int = 51820
+    private var protocol: String = "wireguard"
     private var sessionStartTime: Long = 0
 
     override fun onCreate() {
@@ -61,6 +63,7 @@ class VpnConnectionService : VpnService() {
             ACTION_CONNECT -> {
                 serverAddress = intent.getStringExtra(EXTRA_SERVER_ADDRESS) ?: ""
                 serverPort = intent.getIntExtra(EXTRA_SERVER_PORT, 51820)
+                protocol = intent.getStringExtra(EXTRA_PROTOCOL) ?: "wireguard"
                 startVpnConnection()
             }
             ACTION_DISCONNECT -> {
@@ -80,6 +83,13 @@ class VpnConnectionService : VpnService() {
                 // Establish VPN tunnel
                 establishTunnel()
 
+                // Initialize protocol handler
+                protocolHandler = when (protocol.lowercase()) {
+                    "openvpn" -> OpenVPNHandler()
+                    "v2ray" -> V2RayHandler()
+                    else -> WireGuardHandler()
+                }
+
                 // Connect to server
                 connectToServer()
 
@@ -92,6 +102,9 @@ class VpnConnectionService : VpnService() {
 
                 // Start packet forwarding
                 startPacketForwarding()
+
+                // Monitor stats
+                monitorStats()
 
             } catch (e: Exception) {
                 currentState = "error"
@@ -134,48 +147,18 @@ class VpnConnectionService : VpnService() {
     }
 
     private suspend fun connectToServer() {
-        serverChannel = DatagramChannel.open()
-        serverChannel?.configureBlocking(false)
-        serverChannel?.connect(InetSocketAddress(serverAddress, serverPort))
-
-        // Perform handshake (simplified)
-        delay(500)
+        protocolHandler?.connect(serverAddress, serverPort)
     }
 
     private suspend fun startPacketForwarding() {
-        val vpnInput = vpnInterface?.fileDescriptor ?: return
-        val vpnFd = ParcelFileDescriptor.fromFd(vpnInput.fd)
-
-        val inputStream = ParcelFileDescriptor.AutoCloseInputStream(vpnFd)
-        val buffer = ByteBuffer.allocate(32767)
-
-        while (currentState == "connected" && isActive) {
-            // Update stats periodically
-            updateStats()
-            delay(1000)
-        }
+        val vpnInterface = this.vpnInterface ?: return
+        protocolHandler?.start(vpnInterface, serviceScope)
     }
 
-    private fun updateStats() {
-        val duration = if (sessionStartTime > 0) {
-            System.currentTimeMillis() - sessionStartTime
-        } else 0
-
-        currentStats = currentStats.copy(
-            duration = duration,
-            // In real implementation, these would come from actual packet counting
-            bytesReceived = currentStats.bytesReceived + (1024..4096).random(),
-            bytesSent = currentStats.bytesSent + (512..2048).random(),
-            packetsReceived = currentStats.packetsReceived + (1..10).random(),
-            packetsSent = currentStats.packetsSent + (1..5).random()
-        )
-
-        // Calculate speeds
-        if (duration > 1000) {
-            currentStats = currentStats.copy(
-                downloadSpeedBps = (currentStats.bytesReceived * 1000 / duration),
-                uploadSpeedBps = (currentStats.bytesSent * 1000 / duration)
-            )
+    private suspend fun monitorStats() {
+        while (currentState == "connected" && isActive) {
+            currentStats = protocolHandler?.getStats() ?: ConnectionStats()
+            delay(1000)
         }
     }
 
@@ -185,8 +168,10 @@ class VpnConnectionService : VpnService() {
         connectionJob?.cancel()
         connectionJob = null
 
-        serverChannel?.close()
-        serverChannel = null
+        runBlocking {
+             protocolHandler?.stop()
+        }
+        protocolHandler = null
 
         vpnInterface?.close()
         vpnInterface = null
@@ -242,20 +227,12 @@ class VpnConnectionService : VpnService() {
         connectionJob?.cancel()
         serviceScope.cancel()
         vpnInterface?.close()
-        serverChannel?.close()
+        runBlocking {
+            protocolHandler?.stop()
+        }
     }
 
     override fun onRevoke() {
         stopVpnConnection()
     }
 }
-
-data class ConnectionStats(
-    val bytesReceived: Long = 0,
-    val bytesSent: Long = 0,
-    val packetsReceived: Long = 0,
-    val packetsSent: Long = 0,
-    val duration: Long = 0,
-    val downloadSpeedBps: Long = 0,
-    val uploadSpeedBps: Long = 0
-)
