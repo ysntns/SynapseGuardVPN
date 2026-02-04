@@ -1,3 +1,4 @@
+/* global jest */
 // Jest setup file
 import 'react-native-gesture-handler/jestSetup';
 
@@ -9,7 +10,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 // Silence the warning: Animated: `useNativeDriver` is not supported
-jest.mock('react-native/Libraries/Animated/NativeAnimatedHelper');
+// jest.mock('react-native/Libraries/Animated/NativeAnimatedHelper');
 
 // Mock vector icons
 jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'Icon');
