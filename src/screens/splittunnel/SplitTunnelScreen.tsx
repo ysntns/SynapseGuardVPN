@@ -37,7 +37,9 @@ const MOCK_APPS: AppInfo[] = [
 ];
 
 export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
-  const {settings, addExcludedApp, removeExcludedApp} = useSettingsStore();
+  const excludedApps = useSettingsStore(state => state.settings.excludedApps);
+  const addExcludedApp = useSettingsStore(state => state.addExcludedApp);
+  const removeExcludedApp = useSettingsStore(state => state.removeExcludedApp);
   const [searchQuery, setSearchQuery] = useState('');
 
   const apps = useMemo(() => {
@@ -45,9 +47,9 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
       app.appName.toLowerCase().includes(searchQuery.toLowerCase()),
     ).map(app => ({
       ...app,
-      isExcluded: settings.excludedApps.includes(app.packageName),
+      isExcluded: excludedApps.includes(app.packageName),
     }));
-  }, [searchQuery, settings.excludedApps]);
+  }, [searchQuery, excludedApps]);
 
   const handleToggle = (packageName: string, isExcluded: boolean) => {
     if (isExcluded) {
@@ -57,7 +59,7 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
     }
   };
 
-  const excludedCount = settings.excludedApps.length;
+  const excludedCount = excludedApps.length;
 
   const renderAppItem = ({item}: {item: AppInfo}) => (
     <View style={styles.appItem}>
@@ -132,7 +134,7 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
           style={styles.quickActionButton}
           onPress={() => {
             MOCK_APPS.forEach(app => {
-              if (!settings.excludedApps.includes(app.packageName)) {
+              if (!excludedApps.includes(app.packageName)) {
                 addExcludedApp(app.packageName);
               }
             });
@@ -142,7 +144,7 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
         <TouchableOpacity
           style={styles.quickActionButton}
           onPress={() => {
-            settings.excludedApps.forEach(pkg => removeExcludedApp(pkg));
+            excludedApps.forEach(pkg => removeExcludedApp(pkg));
           }}>
           <Text style={styles.quickActionText}>Include All</Text>
         </TouchableOpacity>
