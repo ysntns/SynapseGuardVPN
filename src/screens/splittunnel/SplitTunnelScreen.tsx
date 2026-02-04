@@ -41,11 +41,12 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const apps = useMemo(() => {
+    const excludedSet = new Set(settings.excludedApps);
     return MOCK_APPS.filter(app =>
       app.appName.toLowerCase().includes(searchQuery.toLowerCase()),
     ).map(app => ({
       ...app,
-      isExcluded: settings.excludedApps.includes(app.packageName),
+      isExcluded: excludedSet.has(app.packageName),
     }));
   }, [searchQuery, settings.excludedApps]);
 
