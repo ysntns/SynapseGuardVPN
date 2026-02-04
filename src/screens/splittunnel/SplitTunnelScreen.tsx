@@ -1,4 +1,4 @@
-import React, {useState, useMemo} from 'react';
+import React, {useState, useMemo, useCallback} from 'react';
 import {
   View,
   Text,
@@ -36,6 +36,37 @@ const MOCK_APPS: AppInfo[] = [
   {packageName: 'org.telegram.messenger', appName: 'Telegram', isExcluded: false},
 ];
 
+const AppItem = React.memo(
+  ({
+    item,
+    onToggle,
+  }: {
+    item: AppInfo;
+    onToggle: (packageName: string, isExcluded: boolean) => void;
+  }) => (
+    <View style={styles.appItem}>
+      <View style={styles.appIconPlaceholder}>
+        <Icon name="android" size={24} color={colors.primary} />
+      </View>
+      <View style={styles.appInfo}>
+        <Text style={styles.appName}>{item.appName}</Text>
+        <Text style={styles.packageName} numberOfLines={1}>
+          {item.packageName}
+        </Text>
+      </View>
+      <Switch
+        value={item.isExcluded}
+        onValueChange={() => onToggle(item.packageName, item.isExcluded)}
+        trackColor={{
+          false: colors.surfaceLight,
+          true: `${colors.primary}80`,
+        }}
+        thumbColor={item.isExcluded ? colors.primary : colors.textTertiary}
+      />
+    </View>
+  ),
+);
+
 export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
   const {settings, addExcludedApp, removeExcludedApp} = useSettingsStore();
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,37 +80,24 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
     }));
   }, [searchQuery, settings.excludedApps]);
 
-  const handleToggle = (packageName: string, isExcluded: boolean) => {
-    if (isExcluded) {
-      removeExcludedApp(packageName);
-    } else {
-      addExcludedApp(packageName);
-    }
-  };
+  const handleToggle = useCallback(
+    (packageName: string, isExcluded: boolean) => {
+      if (isExcluded) {
+        removeExcludedApp(packageName);
+      } else {
+        addExcludedApp(packageName);
+      }
+    },
+    [addExcludedApp, removeExcludedApp],
+  );
 
   const excludedCount = settings.excludedApps.length;
 
-  const renderAppItem = ({item}: {item: AppInfo}) => (
-    <View style={styles.appItem}>
-      <View style={styles.appIconPlaceholder}>
-        <Icon name="android" size={24} color={colors.primary} />
-      </View>
-      <View style={styles.appInfo}>
-        <Text style={styles.appName}>{item.appName}</Text>
-        <Text style={styles.packageName} numberOfLines={1}>
-          {item.packageName}
-        </Text>
-      </View>
-      <Switch
-        value={item.isExcluded}
-        onValueChange={() => handleToggle(item.packageName, item.isExcluded)}
-        trackColor={{
-          false: colors.surfaceLight,
-          true: `${colors.primary}80`,
-        }}
-        thumbColor={item.isExcluded ? colors.primary : colors.textTertiary}
-      />
-    </View>
+  const renderAppItem = useCallback(
+    ({item}: {item: AppInfo}) => (
+      <AppItem item={item} onToggle={handleToggle} />
+    ),
+    [handleToggle],
   );
 
   return (
