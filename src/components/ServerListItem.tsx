@@ -23,7 +23,7 @@ const getLatencyColor = (latency: number): string => {
   return colors.loadHigh;
 };
 
-export const ServerListItem: React.FC<ServerListItemProps> = ({
+export const ServerListItem: React.FC<ServerListItemProps> = React.memo(({
   server,
   isSelected,
   isConnected,
@@ -97,7 +97,7 @@ export const ServerListItem: React.FC<ServerListItemProps> = ({
       </View>
     </TouchableOpacity>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: {

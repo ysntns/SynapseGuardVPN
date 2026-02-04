@@ -149,9 +149,29 @@ const MOCK_SERVERS: VpnServer[] = [
 
 type SortOption = 'name' | 'latency' | 'load';
 
+// Wrapper to handle item press stability
+const MemoizedServerItem = React.memo(({ item, isSelected, isConnected, onPress }: {
+  item: VpnServer;
+  isSelected: boolean;
+  isConnected: boolean;
+  onPress: (server: VpnServer) => void;
+}) => {
+  const handlePress = React.useCallback(() => {
+    onPress(item);
+  }, [onPress, item]);
+
+  return (
+    <ServerListItem
+      server={item}
+      isSelected={isSelected}
+      isConnected={isConnected}
+      onPress={handlePress}
+    />
+  );
+});
+
 export const ServersScreen: React.FC<Props> = ({navigation}) => {
-  const {vpnState, selectedServer, selectServer, setVpnStatus, setConnectedServer} =
-    useVpnStore();
+  const {vpnState, selectedServer} = useVpnStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('latency');
 
@@ -179,24 +199,34 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
     return servers;
   }, [searchQuery, sortBy]);
 
-  const handleServerPress = (server: VpnServer) => {
+  const handleServerPress = React.useCallback((server: VpnServer) => {
+    const {selectServer, vpnState: currentVpnState, setVpnStatus, setConnectedServer} = useVpnStore.getState();
     selectServer(server);
 
     // If not connected, connect to the selected server
-    if (vpnState.status === 'idle') {
+    if (currentVpnState.status === 'idle') {
       setVpnStatus('connecting');
       setTimeout(() => {
         setConnectedServer(server);
         navigation.navigate('Home');
       }, 2000);
-    } else if (vpnState.status === 'connected') {
+    } else if (currentVpnState.status === 'connected') {
       // Switch server
       setVpnStatus('connecting');
       setTimeout(() => {
         setConnectedServer(server);
       }, 1500);
     }
-  };
+  }, [navigation]);
+
+  const renderItem = React.useCallback(({item}: {item: VpnServer}) => (
+    <MemoizedServerItem
+      item={item}
+      isSelected={selectedServer?.id === item.id}
+      isConnected={vpnState.server?.id === item.id}
+      onPress={handleServerPress}
+    />
+  ), [selectedServer?.id, vpnState.server?.id, handleServerPress]);
 
   const renderSortButton = (option: SortOption, label: string) => (
     <TouchableOpacity
@@ -253,14 +283,7 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        renderItem={({item}) => (
-          <ServerListItem
-            server={item}
-            isSelected={selectedServer?.id === item.id}
-            isConnected={vpnState.server?.id === item.id}
-            onPress={() => handleServerPress(item)}
-          />
-        )}
+        renderItem={renderItem}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="server-off" size={48} color={colors.textTertiary} />
