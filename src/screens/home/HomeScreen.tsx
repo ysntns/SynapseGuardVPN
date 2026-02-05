@@ -19,20 +19,6 @@ import type {MainTabScreenProps} from '../../types/navigation';
 
 type Props = MainTabScreenProps<'Home'>;
 
-const formatDuration = (ms: number): string => {
-  const seconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-
-  if (hours > 0) {
-    return `${hours}h ${minutes % 60}m`;
-  }
-  if (minutes > 0) {
-    return `${minutes}m ${seconds % 60}s`;
-  }
-  return `${seconds}s`;
-};
-
 const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -49,18 +35,6 @@ const formatSpeed = (bps: number): string => {
 export const HomeScreen: React.FC<Props> = ({navigation}) => {
   const {vpnState, stats, selectedServer, setVpnStatus, setConnectedServer, disconnect} =
     useVpnStore();
-  const [duration, setDuration] = useState('00:00');
-
-  // Update duration timer
-  useEffect(() => {
-    if (vpnState.status === 'connected' && vpnState.connectedAt) {
-      const timer = setInterval(() => {
-        const elapsed = Date.now() - vpnState.connectedAt!;
-        setDuration(formatDuration(elapsed));
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-  }, [vpnState.status, vpnState.connectedAt]);
 
   const handleConnectionToggle = useCallback(() => {
     if (vpnState.status === 'connected') {
@@ -107,7 +81,7 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
         <StatusCard
           status={vpnState.status}
           server={vpnState.server || selectedServer}
-          duration={vpnState.status === 'connected' ? duration : undefined}
+          connectedAt={vpnState.status === 'connected' ? vpnState.connectedAt : undefined}
         />
 
         {/* Connection Button */}

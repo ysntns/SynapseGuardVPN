@@ -3,11 +3,12 @@ import {View, Text, StyleSheet} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {colors, typography, spacing, borderRadius} from '../theme';
 import type {VpnStateType, VpnServer} from '../types/vpn';
+import {ConnectionDuration} from './ConnectionDuration';
 
 interface StatusCardProps {
   status: VpnStateType;
   server?: VpnServer | null;
-  duration?: string;
+  connectedAt?: number;
 }
 
 const getStatusText = (status: VpnStateType): string => {
@@ -56,7 +57,7 @@ const getStatusIcon = (status: VpnStateType): string => {
 export const StatusCard: React.FC<StatusCardProps> = ({
   status,
   server,
-  duration,
+  connectedAt,
 }) => {
   const statusColor = getStatusColor(status);
   const statusText = getStatusText(status);
@@ -78,12 +79,7 @@ export const StatusCard: React.FC<StatusCardProps> = ({
             <Text style={styles.serverName}>{server.name}</Text>
             <Text style={styles.serverCity}>{server.city}</Text>
           </View>
-          {duration && (
-            <View style={styles.durationContainer}>
-              <Icon name="clock-outline" size={14} color={colors.textSecondary} />
-              <Text style={styles.duration}>{duration}</Text>
-            </View>
-          )}
+          {connectedAt && <ConnectionDuration connectedAt={connectedAt} />}
         </View>
       )}
 
@@ -130,15 +126,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   serverCity: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
-  },
-  durationContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  duration: {
     ...typography.bodySmall,
     color: colors.textSecondary,
   },
