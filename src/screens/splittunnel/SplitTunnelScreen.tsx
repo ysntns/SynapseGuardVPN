@@ -37,7 +37,7 @@ const MOCK_APPS: AppInfo[] = [
 ];
 
 export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
-  const {settings, addExcludedApp, removeExcludedApp} = useSettingsStore();
+  const {settings, addExcludedApp, removeExcludedApp, setExcludedApps} = useSettingsStore();
   const [searchQuery, setSearchQuery] = useState('');
 
   const apps = useMemo(() => {
@@ -131,18 +131,17 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
         <TouchableOpacity
           style={styles.quickActionButton}
           onPress={() => {
-            MOCK_APPS.forEach(app => {
-              if (!settings.excludedApps.includes(app.packageName)) {
-                addExcludedApp(app.packageName);
-              }
-            });
+            const allPackageNames = MOCK_APPS.map(app => app.packageName);
+            const currentExcluded = settings.excludedApps;
+            const newExcluded = Array.from(new Set([...currentExcluded, ...allPackageNames]));
+            setExcludedApps(newExcluded);
           }}>
           <Text style={styles.quickActionText}>Exclude All</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.quickActionButton}
           onPress={() => {
-            settings.excludedApps.forEach(pkg => removeExcludedApp(pkg));
+            setExcludedApps([]);
           }}>
           <Text style={styles.quickActionText}>Include All</Text>
         </TouchableOpacity>
