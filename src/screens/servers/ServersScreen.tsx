@@ -1,4 +1,4 @@
-import React, {useState, useMemo} from 'react';
+import React, {useState, useMemo, useCallback} from 'react';
 import {
   View,
   Text,
@@ -179,24 +179,27 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
     return servers;
   }, [searchQuery, sortBy]);
 
-  const handleServerPress = (server: VpnServer) => {
-    selectServer(server);
+  const handleServerPress = useCallback(
+    (server: VpnServer) => {
+      selectServer(server);
 
-    // If not connected, connect to the selected server
-    if (vpnState.status === 'idle') {
-      setVpnStatus('connecting');
-      setTimeout(() => {
-        setConnectedServer(server);
-        navigation.navigate('Home');
-      }, 2000);
-    } else if (vpnState.status === 'connected') {
-      // Switch server
-      setVpnStatus('connecting');
-      setTimeout(() => {
-        setConnectedServer(server);
-      }, 1500);
-    }
-  };
+      // If not connected, connect to the selected server
+      if (vpnState.status === 'idle') {
+        setVpnStatus('connecting');
+        setTimeout(() => {
+          setConnectedServer(server);
+          navigation.navigate('Home');
+        }, 2000);
+      } else if (vpnState.status === 'connected') {
+        // Switch server
+        setVpnStatus('connecting');
+        setTimeout(() => {
+          setConnectedServer(server);
+        }, 1500);
+      }
+    },
+    [selectServer, vpnState.status, setVpnStatus, setConnectedServer, navigation],
+  );
 
   const renderSortButton = (option: SortOption, label: string) => (
     <TouchableOpacity
@@ -210,6 +213,18 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
         {label}
       </Text>
     </TouchableOpacity>
+  );
+
+  const renderItem = useCallback(
+    ({item}: {item: VpnServer}) => (
+      <ServerListItem
+        server={item}
+        isSelected={selectedServer?.id === item.id}
+        isConnected={vpnState.server?.id === item.id}
+        onPress={() => handleServerPress(item)}
+      />
+    ),
+    [selectedServer?.id, vpnState.server?.id, handleServerPress],
   );
 
   return (
@@ -253,14 +268,7 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        renderItem={({item}) => (
-          <ServerListItem
-            server={item}
-            isSelected={selectedServer?.id === item.id}
-            isConnected={vpnState.server?.id === item.id}
-            onPress={() => handleServerPress(item)}
-          />
-        )}
+        renderItem={renderItem}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="server-off" size={48} color={colors.textTertiary} />
