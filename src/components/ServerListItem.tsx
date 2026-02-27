@@ -12,14 +12,14 @@ interface ServerListItemProps {
 }
 
 const getLoadColor = (load: number): string => {
-  if (load < 50) return colors.loadLow;
-  if (load < 80) return colors.loadMedium;
+  if (load < 50) {return colors.loadLow;}
+  if (load < 80) {return colors.loadMedium;}
   return colors.loadHigh;
 };
 
 const getLatencyColor = (latency: number): string => {
-  if (latency < 50) return colors.loadLow;
-  if (latency < 100) return colors.loadMedium;
+  if (latency < 50) {return colors.loadLow;}
+  if (latency < 100) {return colors.loadMedium;}
   return colors.loadHigh;
 };
 

@@ -32,7 +32,7 @@ export const useVpn = () => {
 
   // Poll stats when connected
   useEffect(() => {
-    if (vpnState.status !== 'connected') return;
+    if (vpnState.status !== 'connected') {return;}
 
     const interval = setInterval(async () => {
       try {

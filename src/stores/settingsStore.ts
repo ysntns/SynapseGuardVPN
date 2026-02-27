@@ -32,7 +32,7 @@ const defaultSettings: VpnSettings = {
   language: 'en',
 };
 
-export const useSettingsStore = create<SettingsStore>((set, get) => ({
+export const useSettingsStore = create<SettingsStore>((set) => ({
   // Initial State
   settings: defaultSettings,
 
