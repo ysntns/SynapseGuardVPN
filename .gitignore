@@ -88,3 +88,12 @@ google-services.json
 
 # Keystore
 *.jks
+
+# Signing secrets — never commit
+android/keystore.properties
+android/app/upload-keystore.jks
+
+# Local tooling / stray artifacts
+.chippery/
+*.tgz
+android/gradle/gradle/
