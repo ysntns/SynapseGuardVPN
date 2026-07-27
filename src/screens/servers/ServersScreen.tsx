@@ -7,156 +7,32 @@ import {
   TextInput,
   TouchableOpacity,
   StatusBar,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {ServerListItem} from '../../components';
-import {useVpnStore} from '../../stores';
+import {useVpnStore, usePremiumStore} from '../../stores';
+import {useVpn} from '../../hooks/useVpn';
+import {SERVERS} from '../../config/servers';
 import {colors, typography, spacing, borderRadius} from '../../theme';
 import type {MainTabScreenProps} from '../../types/navigation';
 import type {VpnServer} from '../../types/vpn';
 
 type Props = MainTabScreenProps<'Servers'>;
 
-// Mock server data
-const MOCK_SERVERS: VpnServer[] = [
-  {
-    id: '1',
-    name: 'Germany',
-    country: 'Germany',
-    countryCode: 'DE',
-    city: 'Frankfurt',
-    ipAddress: '185.244.214.1',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 25,
-    load: 45,
-    isPremium: false,
-    flag: '🇩🇪',
-  },
-  {
-    id: '2',
-    name: 'Netherlands',
-    country: 'Netherlands',
-    countryCode: 'NL',
-    city: 'Amsterdam',
-    ipAddress: '185.244.214.2',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 30,
-    load: 62,
-    isPremium: false,
-    flag: '🇳🇱',
-  },
-  {
-    id: '3',
-    name: 'United States',
-    country: 'United States',
-    countryCode: 'US',
-    city: 'New York',
-    ipAddress: '185.244.214.3',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 85,
-    load: 78,
-    isPremium: false,
-    flag: '🇺🇸',
-  },
-  {
-    id: '4',
-    name: 'United Kingdom',
-    country: 'United Kingdom',
-    countryCode: 'GB',
-    city: 'London',
-    ipAddress: '185.244.214.4',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 35,
-    load: 55,
-    isPremium: false,
-    flag: '🇬🇧',
-  },
-  {
-    id: '5',
-    name: 'Japan',
-    country: 'Japan',
-    countryCode: 'JP',
-    city: 'Tokyo',
-    ipAddress: '185.244.214.5',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 120,
-    load: 40,
-    isPremium: true,
-    flag: '🇯🇵',
-  },
-  {
-    id: '6',
-    name: 'Singapore',
-    country: 'Singapore',
-    countryCode: 'SG',
-    city: 'Singapore',
-    ipAddress: '185.244.214.6',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 95,
-    load: 35,
-    isPremium: true,
-    flag: '🇸🇬',
-  },
-  {
-    id: '7',
-    name: 'Australia',
-    country: 'Australia',
-    countryCode: 'AU',
-    city: 'Sydney',
-    ipAddress: '185.244.214.7',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 180,
-    load: 25,
-    isPremium: false,
-    flag: '🇦🇺',
-  },
-  {
-    id: '8',
-    name: 'Canada',
-    country: 'Canada',
-    countryCode: 'CA',
-    city: 'Toronto',
-    ipAddress: '185.244.214.8',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 90,
-    load: 50,
-    isPremium: false,
-    flag: '🇨🇦',
-  },
-  {
-    id: '9',
-    name: 'Turkey',
-    country: 'Turkey',
-    countryCode: 'TR',
-    city: 'Istanbul',
-    ipAddress: '185.244.214.9',
-    port: 51820,
-    protocol: 'wireguard',
-    latency: 45,
-    load: 30,
-    isPremium: false,
-    flag: '🇹🇷',
-  },
-];
-
 type SortOption = 'name' | 'latency' | 'load';
 
 export const ServersScreen: React.FC<Props> = ({navigation}) => {
-  const {vpnState, selectedServer, selectServer, setVpnStatus, setConnectedServer} =
-    useVpnStore();
+  const {t} = useTranslation();
+  const {vpnState, selectedServer, selectServer} = useVpnStore();
+  const isPremium = usePremiumStore(s => s.isPremium);
+  const {connect} = useVpn();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('latency');
 
   const filteredServers = useMemo(() => {
-    let servers = MOCK_SERVERS.filter(
+    let servers = SERVERS.filter(
       server =>
         server.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         server.city.toLowerCase().includes(searchQuery.toLowerCase()),
@@ -179,22 +55,19 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
     return servers;
   }, [searchQuery, sortBy]);
 
-  const handleServerPress = (server: VpnServer) => {
+  const handleServerPress = async (server: VpnServer) => {
+    // Premium locations are gated behind a subscription.
+    if (server.isPremium && !isPremium) {
+      navigation.getParent()?.navigate('Premium');
+      return;
+    }
     selectServer(server);
-
-    // If not connected, connect to the selected server
-    if (vpnState.status === 'idle') {
-      setVpnStatus('connecting');
-      setTimeout(() => {
-        setConnectedServer(server);
-        navigation.navigate('Home');
-      }, 2000);
-    } else if (vpnState.status === 'connected') {
-      // Switch server
-      setVpnStatus('connecting');
-      setTimeout(() => {
-        setConnectedServer(server);
-      }, 1500);
+    try {
+      // connect() reconfigures the tunnel whether idle or already connected
+      await connect(server);
+      navigation.navigate('Home');
+    } catch (error) {
+      Alert.alert(t('common.error'), (error as Error).message);
     }
   };
 
@@ -218,8 +91,10 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Servers</Text>
-        <Text style={styles.serverCount}>{MOCK_SERVERS.length} locations</Text>
+        <Text style={styles.headerTitle}>{t('servers.title')}</Text>
+        <Text style={styles.serverCount}>
+          {SERVERS.length} {t('servers.locationsCount')}
+        </Text>
       </View>
 
       {/* Search Bar */}
@@ -227,7 +102,7 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
         <Icon name="magnify" size={20} color={colors.textTertiary} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search servers..."
+          placeholder={t('servers.searchPlaceholder')}
           placeholderTextColor={colors.textTertiary}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -241,10 +116,10 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
 
       {/* Sort Options */}
       <View style={styles.sortContainer}>
-        <Text style={styles.sortLabel}>Sort by:</Text>
-        {renderSortButton('latency', 'Fastest')}
-        {renderSortButton('load', 'Load')}
-        {renderSortButton('name', 'Name')}
+        <Text style={styles.sortLabel}>{t('servers.sortBy')}</Text>
+        {renderSortButton('latency', t('servers.sortFastest'))}
+        {renderSortButton('load', t('servers.sortLoad'))}
+        {renderSortButton('name', t('servers.sortName'))}
       </View>
 
       {/* Server List */}
@@ -264,7 +139,7 @@ export const ServersScreen: React.FC<Props> = ({navigation}) => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="server-off" size={48} color={colors.textTertiary} />
-            <Text style={styles.emptyText}>No servers found</Text>
+            <Text style={styles.emptyText}>{t('servers.noResults')}</Text>
           </View>
         }
       />

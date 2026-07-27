@@ -5,6 +5,7 @@ import type {
   ConnectionStats,
   VpnStateType,
 } from '../types/vpn';
+import {SERVERS, DEFAULT_SERVER} from '../config/servers';
 
 interface VpnStore {
   // State
@@ -39,8 +40,8 @@ export const useVpnStore = create<VpnStore>((set, get) => ({
   // Initial State
   vpnState: {status: 'idle'},
   stats: initialStats,
-  servers: [],
-  selectedServer: null,
+  servers: SERVERS,
+  selectedServer: DEFAULT_SERVER,
   isLoading: false,
 
   // Actions

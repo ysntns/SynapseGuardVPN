@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet, ScrollView, StatusBar} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {StatsCard} from '../../components';
 import {useVpnStore} from '../../stores';
 import {colors, typography, spacing, borderRadius} from '../../theme';
@@ -34,6 +35,7 @@ const formatDuration = (ms: number): string => {
 };
 
 export const StatsScreen: React.FC<Props> = () => {
+  const {t} = useTranslation();
   const {vpnState, stats} = useVpnStore();
 
   const isConnected = vpnState.status === 'connected';
@@ -47,7 +49,7 @@ export const StatsScreen: React.FC<Props> = () => {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Statistics</Text>
+        <Text style={styles.headerTitle}>{t('stats.title')}</Text>
       </View>
 
       <ScrollView
@@ -64,7 +66,7 @@ export const StatsScreen: React.FC<Props> = () => {
           />
           <View style={styles.statusInfo}>
             <Text style={styles.statusLabel}>
-              {isConnected ? 'Connected' : 'Disconnected'}
+              {isConnected ? t('home.connected') : t('home.disconnected')}
             </Text>
             {isConnected && vpnState.server && (
               <Text style={styles.statusServer}>
@@ -81,54 +83,54 @@ export const StatsScreen: React.FC<Props> = () => {
         </View>
 
         {/* Speed Stats */}
-        <Text style={styles.sectionTitle}>Current Speed</Text>
+        <Text style={styles.sectionTitle}>{t('stats.currentSpeed')}</Text>
         <View style={styles.statsRow}>
           <StatsCard
             icon="download"
-            label="Download"
+            label={t('stats.download')}
             value={isConnected ? formatSpeed(stats.downloadSpeedBps) : '-'}
             color={colors.success}
           />
           <View style={{width: spacing.md}} />
           <StatsCard
             icon="upload"
-            label="Upload"
+            label={t('stats.upload')}
             value={isConnected ? formatSpeed(stats.uploadSpeedBps) : '-'}
             color={colors.info}
           />
         </View>
 
         {/* Data Usage */}
-        <Text style={styles.sectionTitle}>Session Data</Text>
+        <Text style={styles.sectionTitle}>{t('stats.sessionData')}</Text>
         <View style={styles.statsRow}>
           <StatsCard
             icon="arrow-down-bold"
-            label="Downloaded"
+            label={t('stats.downloaded')}
             value={isConnected ? formatBytes(stats.bytesReceived) : '-'}
             color={colors.success}
           />
           <View style={{width: spacing.md}} />
           <StatsCard
             icon="arrow-up-bold"
-            label="Uploaded"
+            label={t('stats.uploaded')}
             value={isConnected ? formatBytes(stats.bytesSent) : '-'}
             color={colors.info}
           />
         </View>
 
         {/* Packets */}
-        <Text style={styles.sectionTitle}>Packets</Text>
+        <Text style={styles.sectionTitle}>{t('stats.packets')}</Text>
         <View style={styles.statsRow}>
           <StatsCard
             icon="package-down"
-            label="Received"
+            label={t('stats.received')}
             value={isConnected ? stats.packetsReceived.toLocaleString() : '-'}
             color={colors.primary}
           />
           <View style={{width: spacing.md}} />
           <StatsCard
             icon="package-up"
-            label="Sent"
+            label={t('stats.sent')}
             value={isConnected ? stats.packetsSent.toLocaleString() : '-'}
             color={colors.warning}
           />
@@ -137,26 +139,26 @@ export const StatsScreen: React.FC<Props> = () => {
         {/* Server Info */}
         {isConnected && vpnState.server && (
           <>
-            <Text style={styles.sectionTitle}>Server Info</Text>
+            <Text style={styles.sectionTitle}>{t('stats.serverInfo')}</Text>
             <View style={styles.serverInfoCard}>
               <View style={styles.serverInfoRow}>
-                <Text style={styles.serverInfoLabel}>Location</Text>
+                <Text style={styles.serverInfoLabel}>{t('stats.location')}</Text>
                 <Text style={styles.serverInfoValue}>
                   {vpnState.server.flag} {vpnState.server.city}, {vpnState.server.country}
                 </Text>
               </View>
               <View style={styles.serverInfoRow}>
-                <Text style={styles.serverInfoLabel}>Protocol</Text>
+                <Text style={styles.serverInfoLabel}>{t('stats.protocol')}</Text>
                 <Text style={styles.serverInfoValue}>
                   {vpnState.server.protocol.toUpperCase()}
                 </Text>
               </View>
               <View style={styles.serverInfoRow}>
-                <Text style={styles.serverInfoLabel}>Latency</Text>
+                <Text style={styles.serverInfoLabel}>{t('stats.latency')}</Text>
                 <Text style={styles.serverInfoValue}>{vpnState.server.latency} ms</Text>
               </View>
               <View style={styles.serverInfoRow}>
-                <Text style={styles.serverInfoLabel}>Server Load</Text>
+                <Text style={styles.serverInfoLabel}>{t('stats.serverLoad')}</Text>
                 <Text style={styles.serverInfoValue}>{vpnState.server.load}%</Text>
               </View>
             </View>
@@ -167,10 +169,10 @@ export const StatsScreen: React.FC<Props> = () => {
         {!isConnected && (
           <View style={styles.notConnectedCard}>
             <Icon name="chart-line-variant" size={48} color={colors.textTertiary} />
-            <Text style={styles.notConnectedTitle}>No Active Connection</Text>
-            <Text style={styles.notConnectedText}>
-              Connect to a VPN server to view real-time statistics
+            <Text style={styles.notConnectedTitle}>
+              {t('stats.noActiveConnection')}
             </Text>
+            <Text style={styles.notConnectedText}>{t('stats.notConnected')}</Text>
           </View>
         )}
       </ScrollView>

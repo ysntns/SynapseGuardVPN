@@ -2,6 +2,7 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {
   HomeScreen,
   ServersScreen,
@@ -37,6 +38,7 @@ const getTabIcon = (routeName: string, focused: boolean) => {
 };
 
 export const MainTabNavigator: React.FC = () => {
+  const {t} = useTranslation();
   return (
     <Tab.Navigator
       screenOptions={({route}) => ({
@@ -57,22 +59,22 @@ export const MainTabNavigator: React.FC = () => {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{tabBarLabel: 'Home'}}
+        options={{tabBarLabel: t('tabs.home')}}
       />
       <Tab.Screen
         name="Servers"
         component={ServersScreen}
-        options={{tabBarLabel: 'Servers'}}
+        options={{tabBarLabel: t('tabs.servers')}}
       />
       <Tab.Screen
         name="Stats"
         component={StatsScreen}
-        options={{tabBarLabel: 'Stats'}}
+        options={{tabBarLabel: t('tabs.stats')}}
       />
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{tabBarLabel: 'Settings'}}
+        options={{tabBarLabel: t('tabs.settings')}}
       />
     </Tab.Navigator>
   );

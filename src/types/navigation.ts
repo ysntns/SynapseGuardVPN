@@ -8,6 +8,7 @@ export type RootStackParamList = {
   Main: undefined;
   ServerSelect: undefined;
   SplitTunnel: undefined;
+  Premium: undefined;
 };
 
 // Bottom Tab Navigator

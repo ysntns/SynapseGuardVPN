@@ -6,14 +6,19 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {
   CircularConnectionButton,
   StatusCard,
   StatsCard,
+  AdBanner,
 } from '../../components';
-import {useVpnStore} from '../../stores';
+import {useVpnStore, usePremiumStore} from '../../stores';
+import {useVpn} from '../../hooks/useVpn';
+import {showInterstitialIfFree} from '../../services/ads';
 import {colors, typography, spacing, borderRadius} from '../../theme';
 import type {MainTabScreenProps} from '../../types/navigation';
 
@@ -47,8 +52,10 @@ const formatSpeed = (bps: number): string => {
 };
 
 export const HomeScreen: React.FC<Props> = ({navigation}) => {
-  const {vpnState, stats, selectedServer, setVpnStatus, setConnectedServer, disconnect} =
-    useVpnStore();
+  const {t} = useTranslation();
+  const {vpnState, stats, selectedServer} = useVpnStore();
+  const isPremium = usePremiumStore(s => s.isPremium);
+  const {connect, disconnect} = useVpn();
   const [duration, setDuration] = useState('00:00');
 
   // Update duration timer
@@ -62,26 +69,23 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
     }
   }, [vpnState.status, vpnState.connectedAt]);
 
-  const handleConnectionToggle = useCallback(() => {
-    if (vpnState.status === 'connected') {
-      setVpnStatus('disconnecting');
-      // Simulate disconnect
-      setTimeout(() => {
-        disconnect();
-      }, 1000);
-    } else if (vpnState.status === 'idle') {
-      if (selectedServer) {
-        setVpnStatus('connecting');
-        // Simulate connect
-        setTimeout(() => {
-          setConnectedServer(selectedServer);
-        }, 2000);
-      } else {
-        // Navigate to server selection
-        navigation.navigate('Servers');
+  const handleConnectionToggle = useCallback(async () => {
+    try {
+      if (vpnState.status === 'connected' || vpnState.status === 'connecting') {
+        await disconnect();
+      } else if (vpnState.status === 'idle' || vpnState.status === 'error') {
+        if (selectedServer) {
+          await connect(selectedServer);
+          // Free tier: show an interstitial after a successful connect.
+          showInterstitialIfFree();
+        } else {
+          navigation.navigate('Servers');
+        }
       }
+    } catch (error) {
+      Alert.alert(t('common.error'), (error as Error).message);
     }
-  }, [vpnState.status, selectedServer, setVpnStatus, disconnect, setConnectedServer, navigation]);
+  }, [vpnState.status, selectedServer, connect, disconnect, navigation, t]);
 
   const handleServerPress = useCallback(() => {
     navigation.navigate('Servers');
@@ -94,9 +98,14 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>SynapseGuard</Text>
-        <TouchableOpacity style={styles.headerButton}>
-          <Icon name="bell-outline" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
+        {!isPremium && (
+          <TouchableOpacity
+            style={styles.proPill}
+            onPress={() => navigation.getParent()?.navigate('Premium')}>
+            <Icon name="crown" size={16} color={colors.background} />
+            <Text style={styles.proPillText}>{t('servers.premium')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView
@@ -119,9 +128,9 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
           />
           <Text style={styles.buttonHint}>
             {vpnState.status === 'idle'
-              ? 'Tap to connect'
+              ? t('home.tapToConnect')
               : vpnState.status === 'connected'
-              ? 'Tap to disconnect'
+              ? t('home.tapToDisconnect')
               : ''}
           </Text>
         </View>
@@ -143,7 +152,7 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
             ) : (
               <>
                 <Icon name="server" size={24} color={colors.textSecondary} />
-                <Text style={styles.selectServerText}>Select Server</Text>
+                <Text style={styles.selectServerText}>{t('home.noServer')}</Text>
               </>
             )}
           </View>
@@ -153,11 +162,11 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
         {/* Stats (only when connected) */}
         {vpnState.status === 'connected' && (
           <View style={styles.statsContainer}>
-            <Text style={styles.sectionTitle}>Connection Stats</Text>
+            <Text style={styles.sectionTitle}>{t('stats.title')}</Text>
             <View style={styles.statsRow}>
               <StatsCard
                 icon="download"
-                label="Download"
+                label={t('stats.download')}
                 value={formatSpeed(stats.downloadSpeedBps)}
                 subValue={formatBytes(stats.bytesReceived)}
                 color={colors.success}
@@ -165,7 +174,7 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
               <View style={{width: spacing.md}} />
               <StatsCard
                 icon="upload"
-                label="Upload"
+                label={t('stats.upload')}
                 value={formatSpeed(stats.uploadSpeedBps)}
                 subValue={formatBytes(stats.bytesSent)}
                 color={colors.info}
@@ -180,15 +189,18 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
             style={styles.quickAction}
             onPress={() => navigation.navigate('Stats')}>
             <Icon name="chart-line" size={20} color={colors.primary} />
-            <Text style={styles.quickActionText}>Statistics</Text>
+            <Text style={styles.quickActionText}>{t('tabs.stats')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickAction}
             onPress={() => navigation.navigate('Settings')}>
             <Icon name="cog" size={20} color={colors.primary} />
-            <Text style={styles.quickActionText}>Settings</Text>
+            <Text style={styles.quickActionText}>{t('tabs.settings')}</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Free-tier banner ad */}
+        <AdBanner />
       </ScrollView>
     </View>
   );
@@ -213,6 +225,20 @@ const styles = StyleSheet.create({
   },
   headerButton: {
     padding: spacing.sm,
+  },
+  proPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.md,
+  },
+  proPillText: {
+    ...typography.labelSmall,
+    color: colors.background,
+    fontWeight: '700',
   },
   content: {
     flex: 1,

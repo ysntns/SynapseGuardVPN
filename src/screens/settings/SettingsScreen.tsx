@@ -6,8 +6,9 @@ import {
   ScrollView,
   StatusBar,
   Alert,
+  Linking,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {
   SettingsToggleItem,
   SettingsNavigationItem,
@@ -15,39 +16,46 @@ import {
 import {useSettingsStore, useVpnStore} from '../../stores';
 import {colors, typography, spacing, borderRadius} from '../../theme';
 import type {MainTabScreenProps} from '../../types/navigation';
+import {
+  SUPPORTED_LANGUAGES,
+  LANGUAGE_NAMES,
+  changeLanguage,
+  type SupportedLanguage,
+} from '../../i18n';
+import {PRIVACY_POLICY_URL, TERMS_URL, WEBSITE_URL} from '../../config/app';
 
 type Props = MainTabScreenProps<'Settings'>;
 
 export const SettingsScreen: React.FC<Props> = ({navigation}) => {
-  const {settings, toggleKillSwitch, toggleSplitTunneling, toggleAutoConnect, toggleNotifications} =
-    useSettingsStore();
+  const {t, i18n} = useTranslation();
+  const {
+    settings,
+    toggleKillSwitch,
+    toggleSplitTunneling,
+    toggleAutoConnect,
+    toggleNotifications,
+    setLanguage,
+  } = useSettingsStore();
   const {vpnState} = useVpnStore();
 
   const isConnected = vpnState.status === 'connected';
 
-  const handleProtocolPress = () => {
-    Alert.alert(
-      'Select Protocol',
-      'Choose your preferred VPN protocol',
-      [
-        {text: 'WireGuard (Recommended)', onPress: () => {}},
-        {text: 'OpenVPN', onPress: () => {}},
-        {text: 'Cancel', style: 'cancel'},
-      ],
+  const openUrl = (url: string) => {
+    Linking.openURL(url).catch(() =>
+      Alert.alert(t('common.error'), url),
     );
   };
 
+  const handleProtocolPress = () => {
+    Alert.alert(t('settings.protocol'), 'WireGuard', [
+      {text: t('common.ok'), style: 'cancel'},
+    ]);
+  };
+
   const handleDnsPress = () => {
-    Alert.alert(
-      'Custom DNS',
-      'Configure custom DNS servers',
-      [
-        {text: 'Cloudflare (1.1.1.1)', onPress: () => {}},
-        {text: 'Google (8.8.8.8)', onPress: () => {}},
-        {text: 'Custom...', onPress: () => {}},
-        {text: 'Cancel', style: 'cancel'},
-      ],
-    );
+    Alert.alert(t('settings.dns'), settings.customDns.join(', '), [
+      {text: t('common.ok'), style: 'cancel'},
+    ]);
   };
 
   const handleSplitTunnelPress = () => {
@@ -55,81 +63,116 @@ export const SettingsScreen: React.FC<Props> = ({navigation}) => {
   };
 
   const handleLanguagePress = () => {
-    Alert.alert(
-      'Language',
-      'Select your preferred language',
-      [
-        {text: 'English', onPress: () => {}},
-        {text: 'Türkçe', onPress: () => {}},
-        {text: 'Deutsch', onPress: () => {}},
-        {text: 'Français', onPress: () => {}},
-        {text: 'Español', onPress: () => {}},
-        {text: 'Cancel', style: 'cancel'},
-      ],
-    );
+    Alert.alert(t('settings.language'), t('settings.languageDesc'), [
+      ...SUPPORTED_LANGUAGES.map(lang => ({
+        text: LANGUAGE_NAMES[lang],
+        onPress: () => {
+          changeLanguage(lang as SupportedLanguage);
+          setLanguage(lang);
+        },
+      })),
+      {text: t('common.cancel'), style: 'cancel' as const},
+    ]);
   };
 
   const handleAboutPress = () => {
     Alert.alert(
-      'About SynapseGuard',
-      'Version 1.0.0\n\nSecure VPN for everyone.\n\n© 2024 SynapseGuard',
+      t('common.appName'),
+      `${t('settings.version')} 1.0.0\n\n${t('about.description')}\n\n${t(
+        'about.developer',
+      )}\ncerebrai-vortx.com\n${t('about.copyright')}`,
+      [{text: t('common.ok'), style: 'cancel'}],
     );
   };
+
+  const currentLangLabel =
+    LANGUAGE_NAMES[(i18n.language?.slice(0, 2) as SupportedLanguage)] ??
+    i18n.language?.toUpperCase();
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
-      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
       </View>
 
       <ScrollView
         style={styles.content}
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}>
-        {/* Connection Section */}
-        <Text style={styles.sectionTitle}>Connection</Text>
+        {/* Account / subscription */}
+        <Text style={styles.sectionTitle}>{t('settings.sectionAccount')}</Text>
+        <View style={styles.section}>
+          <SettingsNavigationItem
+            icon="crown"
+            title={t('settings.subscription')}
+            description={t('settings.subscriptionDesc')}
+            onPress={() => navigation.getParent()?.navigate('Premium')}
+          />
+          <SettingsNavigationItem
+            icon="restore"
+            title={t('settings.restorePurchases')}
+            description={t('settings.restorePurchasesDesc')}
+            onPress={() => navigation.getParent()?.navigate('Premium')}
+          />
+        </View>
+
+        {/* General */}
+        <Text style={styles.sectionTitle}>{t('settings.sectionGeneral')}</Text>
         <View style={styles.section}>
           <SettingsToggleItem
             icon="power"
-            title="Auto Connect"
-            description="Connect automatically when app starts"
+            title={t('settings.autoConnect')}
+            description={t('settings.autoConnectDesc')}
             value={settings.autoConnect}
             onValueChange={toggleAutoConnect}
           />
+          <SettingsToggleItem
+            icon="bell"
+            title={t('settings.notifications')}
+            description={t('settings.notificationsDesc')}
+            value={settings.notifications}
+            onValueChange={toggleNotifications}
+          />
+          <SettingsNavigationItem
+            icon="translate"
+            title={t('settings.language')}
+            description={t('settings.languageDesc')}
+            value={currentLangLabel}
+            onPress={handleLanguagePress}
+          />
           <SettingsNavigationItem
             icon="protocol"
-            title="Protocol"
-            description="VPN protocol to use"
+            title={t('settings.protocol')}
+            description={t('settings.protocolDesc')}
             value={settings.preferredProtocol.toUpperCase()}
             onPress={handleProtocolPress}
           />
           <SettingsNavigationItem
             icon="dns"
-            title="Custom DNS"
-            description="Use custom DNS servers"
+            title={t('settings.dns')}
+            description={t('settings.dnsDesc')}
             value={settings.customDns[0]}
             onPress={handleDnsPress}
           />
         </View>
 
-        {/* Security Section */}
-        <Text style={styles.sectionTitle}>Security</Text>
+        {/* Security */}
+        <Text style={styles.sectionTitle}>{t('settings.killSwitch')}</Text>
         <View style={styles.section}>
           <SettingsToggleItem
             icon="shield-lock"
-            title="Kill Switch"
-            description="Block internet if VPN disconnects"
+            title={t('settings.killSwitch')}
+            description={t('settings.killSwitchDesc')}
             value={settings.killSwitch}
             onValueChange={toggleKillSwitch}
             disabled={isConnected}
           />
           <SettingsToggleItem
             icon="source-branch"
-            title="Split Tunneling"
-            description="Exclude apps from VPN"
+            title={t('settings.splitTunneling')}
+            description={t('settings.splitTunnelingDesc')}
             value={settings.splitTunneling}
             onValueChange={toggleSplitTunneling}
             disabled={isConnected}
@@ -137,64 +180,47 @@ export const SettingsScreen: React.FC<Props> = ({navigation}) => {
           {settings.splitTunneling && (
             <SettingsNavigationItem
               icon="apps"
-              title="Manage Apps"
-              description="Select apps to exclude"
-              value={`${settings.excludedApps.length} apps`}
+              title={t('splitTunnel.title')}
+              description={t('settings.splitTunnelingDesc')}
+              value={`${settings.excludedApps.length}`}
               onPress={handleSplitTunnelPress}
             />
           )}
         </View>
 
-        {/* General Section */}
-        <Text style={styles.sectionTitle}>General</Text>
-        <View style={styles.section}>
-          <SettingsToggleItem
-            icon="bell"
-            title="Notifications"
-            description="Show connection notifications"
-            value={settings.notifications}
-            onValueChange={toggleNotifications}
-          />
-          <SettingsNavigationItem
-            icon="translate"
-            title="Language"
-            description="App language"
-            value={settings.language.toUpperCase()}
-            onPress={handleLanguagePress}
-          />
-        </View>
-
-        {/* About Section */}
-        <Text style={styles.sectionTitle}>About</Text>
+        {/* About / legal */}
+        <Text style={styles.sectionTitle}>{t('settings.sectionAbout')}</Text>
         <View style={styles.section}>
           <SettingsNavigationItem
             icon="information"
-            title="About SynapseGuard"
-            description="Version, licenses, and more"
+            title={t('settings.about')}
+            description={`${t('settings.version')} 1.0.0`}
             onPress={handleAboutPress}
           />
           <SettingsNavigationItem
-            icon="help-circle"
-            title="Help & Support"
-            description="FAQ and contact support"
-            onPress={() => {}}
-          />
-          <SettingsNavigationItem
             icon="file-document"
-            title="Privacy Policy"
-            onPress={() => {}}
+            title={t('settings.privacyPolicy')}
+            description={t('settings.privacyPolicyDesc')}
+            onPress={() => openUrl(PRIVACY_POLICY_URL)}
           />
           <SettingsNavigationItem
             icon="file-certificate"
-            title="Terms of Service"
-            onPress={() => {}}
+            title={t('settings.termsOfService')}
+            description={t('settings.termsOfServiceDesc')}
+            onPress={() => openUrl(TERMS_URL)}
+          />
+          <SettingsNavigationItem
+            icon="web"
+            title={t('about.website')}
+            description="cerebrai-vortx.com"
+            onPress={() => openUrl(WEBSITE_URL)}
           />
         </View>
 
-        {/* Footer */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>SynapseGuard VPN v1.0.0</Text>
-          <Text style={styles.footerText}>© 2024 All rights reserved</Text>
+          <Text style={styles.footerText}>{t('common.appName')} v1.0.0</Text>
+          <Text style={styles.footerText}>{t('about.developer')}</Text>
+          <Text style={styles.footerText}>{t('about.copyright')}</Text>
         </View>
       </ScrollView>
     </View>

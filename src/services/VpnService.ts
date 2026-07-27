@@ -1,5 +1,11 @@
 import {NativeModules, NativeEventEmitter, Platform} from 'react-native';
-import type {VpnServer, ConnectionStats, VpnStateType} from '../types/vpn';
+import type {
+  VpnServer,
+  ConnectionStats,
+  VpnStateType,
+  AppInfo,
+} from '../types/vpn';
+import {useSettingsStore} from '../stores/settingsStore';
 
 const {VpnModule} = NativeModules;
 
@@ -9,6 +15,7 @@ interface VpnModuleInterface {
     serverAddress: string;
     serverPort: number;
     protocol: string;
+    wireguardConfig: string;
   }): Promise<boolean>;
   disconnect(): Promise<boolean>;
   getConnectionState(): Promise<VpnStateType>;
@@ -16,6 +23,19 @@ interface VpnModuleInterface {
   setKillSwitch(enabled: boolean): Promise<boolean>;
   setSplitTunneling(enabled: boolean, excludedApps: string[]): Promise<boolean>;
   setCustomDns(dnsServers: string[]): Promise<boolean>;
+  getInstalledApps(): Promise<Array<Pick<AppInfo, 'packageName' | 'appName'>>>;
+}
+
+/**
+ * Inject WireGuard's Android-only `ExcludedApplications` key into the [Interface]
+ * section so the listed apps bypass the tunnel (real split tunneling).
+ */
+function applyExcludedApps(config: string, excluded: string[]): string {
+  if (!excluded.length) {
+    return config;
+  }
+  const line = `ExcludedApplications = ${excluded.join(', ')}`;
+  return config.replace(/\[Interface\]\s*\n/, match => `${match}${line}\n`);
 }
 
 const vpnModule = VpnModule as VpnModuleInterface;
@@ -76,17 +96,47 @@ class VpnServiceClass {
       return false;
     }
 
-    // First, prepare VPN
+    if (!server.wireguardConfig) {
+      throw new Error(
+        `"${server.name}" is a demo server without a WireGuard config. Pick a configured server.`,
+      );
+    }
+
+    // First, prepare VPN (request permission if needed)
     const prepared = await this.prepare();
     if (!prepared) {
       throw new Error('VPN permission denied');
     }
 
+    // Apply split tunneling (excluded apps bypass the VPN) if enabled.
+    const {splitTunneling, excludedApps} = useSettingsStore.getState().settings;
+    const wireguardConfig =
+      splitTunneling && excludedApps.length
+        ? applyExcludedApps(server.wireguardConfig, excludedApps)
+        : server.wireguardConfig;
+
     return vpnModule.connect({
       serverAddress: server.ipAddress,
       serverPort: server.port,
       protocol: server.protocol,
+      wireguardConfig,
     });
+  }
+
+  /**
+   * List the user's installed (launchable) apps for split tunneling.
+   */
+  async getInstalledApps(): Promise<
+    Array<Pick<AppInfo, 'packageName' | 'appName'>>
+  > {
+    if (Platform.OS !== 'android' || !vpnModule.getInstalledApps) {
+      return [];
+    }
+    try {
+      return await vpnModule.getInstalledApps();
+    } catch {
+      return [];
+    }
   }
 
   /**

@@ -1,4 +1,4 @@
-import React, {useState, useMemo} from 'react';
+import React, {useState, useMemo, useEffect} from 'react';
 import {
   View,
   Text,
@@ -8,46 +8,53 @@ import {
   TouchableOpacity,
   Switch,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {useSettingsStore} from '../../stores';
+import {VpnService} from '../../services/VpnService';
 import {colors, typography, spacing, borderRadius} from '../../theme';
 import type {RootStackScreenProps} from '../../types/navigation';
 import type {AppInfo} from '../../types/vpn';
 
 type Props = RootStackScreenProps<'SplitTunnel'>;
 
-// Mock installed apps
-const MOCK_APPS: AppInfo[] = [
-  {packageName: 'com.google.chrome', appName: 'Chrome', isExcluded: false},
-  {packageName: 'com.spotify.music', appName: 'Spotify', isExcluded: false},
-  {packageName: 'com.netflix.mediaclient', appName: 'Netflix', isExcluded: false},
-  {packageName: 'com.whatsapp', appName: 'WhatsApp', isExcluded: false},
-  {packageName: 'com.instagram.android', appName: 'Instagram', isExcluded: false},
-  {packageName: 'com.twitter.android', appName: 'Twitter', isExcluded: false},
-  {packageName: 'com.google.android.youtube', appName: 'YouTube', isExcluded: false},
-  {packageName: 'com.facebook.katana', appName: 'Facebook', isExcluded: false},
-  {packageName: 'com.discord', appName: 'Discord', isExcluded: false},
-  {packageName: 'com.amazon.mShop.android.shopping', appName: 'Amazon', isExcluded: false},
-  {packageName: 'com.paypal.android.p2pmobile', appName: 'PayPal', isExcluded: false},
-  {packageName: 'com.google.android.apps.maps', appName: 'Google Maps', isExcluded: false},
-  {packageName: 'com.ubercab', appName: 'Uber', isExcluded: false},
-  {packageName: 'com.zhiliaoapp.musically', appName: 'TikTok', isExcluded: false},
-  {packageName: 'org.telegram.messenger', appName: 'Telegram', isExcluded: false},
-];
+type InstalledApp = Pick<AppInfo, 'packageName' | 'appName'>;
 
 export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
+  const {t} = useTranslation();
   const {settings, addExcludedApp, removeExcludedApp} = useSettingsStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    VpnService.getInstalledApps().then(list => {
+      if (active) {
+        const sorted = [...list].sort((a, b) =>
+          a.appName.localeCompare(b.appName),
+        );
+        setInstalledApps(sorted);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const apps = useMemo(() => {
-    return MOCK_APPS.filter(app =>
-      app.appName.toLowerCase().includes(searchQuery.toLowerCase()),
-    ).map(app => ({
-      ...app,
-      isExcluded: settings.excludedApps.includes(app.packageName),
-    }));
-  }, [searchQuery, settings.excludedApps]);
+    return installedApps
+      .filter(app =>
+        app.appName.toLowerCase().includes(searchQuery.toLowerCase()),
+      )
+      .map(app => ({
+        ...app,
+        isExcluded: settings.excludedApps.includes(app.packageName),
+      }));
+  }, [searchQuery, settings.excludedApps, installedApps]);
 
   const handleToggle = (packageName: string, isExcluded: boolean) => {
     if (isExcluded) {
@@ -59,7 +66,7 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
 
   const excludedCount = settings.excludedApps.length;
 
-  const renderAppItem = ({item}: {item: AppInfo}) => (
+  const renderAppItem = ({item}: {item: InstalledApp & {isExcluded: boolean}}) => (
     <View style={styles.appItem}>
       <View style={styles.appIconPlaceholder}>
         <Icon name="android" size={24} color={colors.primary} />
@@ -94,19 +101,15 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
           <Icon name="arrow-left" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerContent}>
-          <Text style={styles.headerTitle}>Split Tunneling</Text>
-          <Text style={styles.headerSubtitle}>
-            {excludedCount} app{excludedCount !== 1 ? 's' : ''} excluded
-          </Text>
+          <Text style={styles.headerTitle}>{t('splitTunnel.title')}</Text>
+          <Text style={styles.headerSubtitle}>{excludedCount}</Text>
         </View>
       </View>
 
       {/* Info Card */}
       <View style={styles.infoCard}>
         <Icon name="information" size={20} color={colors.info} />
-        <Text style={styles.infoText}>
-          Excluded apps will bypass the VPN and use your regular internet connection.
-        </Text>
+        <Text style={styles.infoText}>{t('splitTunnel.subtitle')}</Text>
       </View>
 
       {/* Search Bar */}
@@ -114,7 +117,7 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
         <Icon name="magnify" size={20} color={colors.textTertiary} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search apps..."
+          placeholder={t('splitTunnel.searchPlaceholder')}
           placeholderTextColor={colors.textTertiary}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -131,37 +134,46 @@ export const SplitTunnelScreen: React.FC<Props> = ({navigation}) => {
         <TouchableOpacity
           style={styles.quickActionButton}
           onPress={() => {
-            MOCK_APPS.forEach(app => {
+            installedApps.forEach(app => {
               if (!settings.excludedApps.includes(app.packageName)) {
                 addExcludedApp(app.packageName);
               }
             });
           }}>
-          <Text style={styles.quickActionText}>Exclude All</Text>
+          <Text style={styles.quickActionText}>{t('splitTunnel.selectAll')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.quickActionButton}
           onPress={() => {
             settings.excludedApps.forEach(pkg => removeExcludedApp(pkg));
           }}>
-          <Text style={styles.quickActionText}>Include All</Text>
+          <Text style={styles.quickActionText}>
+            {t('splitTunnel.deselectAll')}
+          </Text>
         </TouchableOpacity>
       </View>
 
       {/* App List */}
-      <FlatList
-        data={apps}
-        keyExtractor={item => item.packageName}
-        renderItem={renderAppItem}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Icon name="apps" size={48} color={colors.textTertiary} />
-            <Text style={styles.emptyText}>No apps found</Text>
-          </View>
-        }
-      />
+      {loading ? (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.emptyText}>{t('splitTunnel.loading')}</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={apps}
+          keyExtractor={item => item.packageName}
+          renderItem={renderAppItem}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Icon name="apps" size={48} color={colors.textTertiary} />
+              <Text style={styles.emptyText}>{t('servers.noResults')}</Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 };

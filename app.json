@@ -1,4 +1,8 @@
 {
   "name": "SynapseGuardVPN",
-  "displayName": "SynapseGuard VPN"
+  "displayName": "SynapseGuard VPN",
+  "react-native-google-mobile-ads": {
+    "android_app_id": "ca-app-pub-1203872262824824~5616986858",
+    "ios_app_id": "ca-app-pub-3940256099942544~1458002511"
+  }
 }

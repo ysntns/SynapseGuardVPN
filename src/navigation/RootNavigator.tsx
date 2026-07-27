@@ -1,6 +1,6 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {SplashScreen, SplitTunnelScreen} from '../screens';
+import {SplashScreen, SplitTunnelScreen, PremiumScreen} from '../screens';
 import {MainTabNavigator} from './MainTabNavigator';
 import type {RootStackParamList} from '../types/navigation';
 import {colors} from '../theme';
@@ -23,6 +23,14 @@ export const RootNavigator: React.FC = () => {
         component={SplitTunnelScreen}
         options={{
           animation: 'slide_from_right',
+        }}
+      />
+      <Stack.Screen
+        name="Premium"
+        component={PremiumScreen}
+        options={{
+          animation: 'slide_from_bottom',
+          presentation: 'modal',
         }}
       />
     </Stack.Navigator>

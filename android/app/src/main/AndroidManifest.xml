@@ -9,7 +9,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <!-- List installed launchable apps for split tunneling without the
+         sensitive QUERY_ALL_PACKAGES permission (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".MainApplication"
@@ -33,9 +41,9 @@
             </intent-filter>
         </activity>
 
-        <!-- VPN Service -->
+        <!-- WireGuard tunnel service (GoBackend) -->
         <service
-            android:name=".vpn.VpnConnectionService"
+            android:name="com.wireguard.android.backend.GoBackend$VpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:foregroundServiceType="specialUse"
             android:exported="false">

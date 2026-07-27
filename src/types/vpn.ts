@@ -25,6 +25,9 @@ export interface VpnServer {
   load: number;
   isPremium: boolean;
   flag: string;
+  // Full wg-quick config for this server. When present the app can establish a
+  // real WireGuard tunnel; servers without it are display-only demos.
+  wireguardConfig?: string;
 }
 
 // Connection Statistics

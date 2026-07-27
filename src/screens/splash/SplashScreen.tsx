@@ -9,12 +9,22 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {colors, typography, spacing} from '../../theme';
 import type {RootStackScreenProps} from '../../types/navigation';
 
 type Props = RootStackScreenProps<'Splash'>;
 
 export const SplashScreen: React.FC<Props> = ({navigation}) => {
+  const {t} = useTranslation();
+  // i18n isn't ready on the splash's first frame, so t() may briefly return the
+  // raw key. Fall back to sensible branding text so we never flash a raw key.
+  const taglineRaw = t('splash.tagline');
+  const tagline =
+    taglineRaw === 'splash.tagline' ? 'Secure. Private. Fast.' : taglineRaw;
+  const versionRaw = t('settings.version');
+  const versionLabel =
+    versionRaw === 'settings.version' ? 'Version' : versionRaw;
   const logoScale = useSharedValue(0.5);
   const logoOpacity = useSharedValue(0);
   const textOpacity = useSharedValue(0);
@@ -71,11 +81,11 @@ export const SplashScreen: React.FC<Props> = ({navigation}) => {
       </Animated.Text>
 
       <Animated.Text style={[styles.subtitle, subtitleAnimatedStyle]}>
-        Secure • Private • Fast
+        {tagline}
       </Animated.Text>
 
       <View style={styles.footer}>
-        <Text style={styles.version}>Version 1.0.0</Text>
+        <Text style={styles.version}>{`${versionLabel} 1.0.0`}</Text>
       </View>
     </View>
   );

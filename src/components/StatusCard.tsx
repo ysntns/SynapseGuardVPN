@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {useTranslation} from 'react-i18next';
 import {colors, typography, spacing, borderRadius} from '../theme';
 import type {VpnStateType, VpnServer} from '../types/vpn';
 
@@ -10,19 +11,12 @@ interface StatusCardProps {
   duration?: string;
 }
 
-const getStatusText = (status: VpnStateType): string => {
-  switch (status) {
-    case 'connected':
-      return 'Protected';
-    case 'connecting':
-      return 'Connecting...';
-    case 'disconnecting':
-      return 'Disconnecting...';
-    case 'error':
-      return 'Connection Error';
-    default:
-      return 'Not Protected';
-  }
+const STATUS_TEXT_KEY: Record<VpnStateType, string> = {
+  connected: 'home.connected',
+  connecting: 'home.connecting',
+  disconnecting: 'home.disconnecting',
+  error: 'home.connectionError',
+  idle: 'home.disconnected',
 };
 
 const getStatusColor = (status: VpnStateType): string => {
@@ -58,8 +52,9 @@ export const StatusCard: React.FC<StatusCardProps> = ({
   server,
   duration,
 }) => {
+  const {t} = useTranslation();
   const statusColor = getStatusColor(status);
-  const statusText = getStatusText(status);
+  const statusText = t(STATUS_TEXT_KEY[status]);
   const statusIcon = getStatusIcon(status);
 
   return (
@@ -88,7 +83,7 @@ export const StatusCard: React.FC<StatusCardProps> = ({
       )}
 
       {!server && status === 'idle' && (
-        <Text style={styles.hint}>Select a server to connect</Text>
+        <Text style={styles.hint}>{t('home.selectServerHint')}</Text>
       )}
     </View>
   );
