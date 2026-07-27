@@ -1,0 +1,5 @@
+What's new:
+• Real WireGuard VPN engine for faster, more secure connections
+• Multi-language support (Turkish, English, German, Spanish, French)
+• Redesigned interface and performance improvements
+• Android 16 compatibility and stability fixes

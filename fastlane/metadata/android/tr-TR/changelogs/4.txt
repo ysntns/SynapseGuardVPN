@@ -1,0 +1,5 @@
+Bu sürümde:
+• Gerçek WireGuard VPN altyapısı ile daha hızlı ve güvenli bağlantı
+• Çoklu dil desteği (Türkçe, İngilizce, Almanca, İspanyolca, Fransızca)
+• Yeniden tasarlanan arayüz ve performans iyileştirmeleri
+• Android 16 uyumluluğu ve genel kararlılık düzeltmeleri
