@@ -98,8 +98,8 @@ android {
         applicationId "com.synapseguardvpn"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.0.3"
+        versionCode 5
+        versionName "1.0.4"
         // react-native-iap ships 'play' and 'amazon' flavors; pick Google Play.
         missingDimensionStrategy 'store', 'play'
     }
